@@ -59,6 +59,14 @@ public class UserController {
         return userService.getUserById(userId);
     }
 
+    // get info of current user
+    @GetMapping("/myInfo")
+    ApiResponse<UserResponse> getMyInfo() {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.getMyInfo())
+                .build();
+    }
+
     @PutMapping("/{userId}")
     UserResponse updateUser(@PathVariable String userId, @RequestBody UserUpdationRequest request) {
         return userService.updateUser(userId, request);
