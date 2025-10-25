@@ -1,0 +1,102 @@
+package com.nhatnguyen.identity_service.service;
+
+import com.nhatnguyen.identity_service.dto.request.UserCreationRequest;
+import com.nhatnguyen.identity_service.dto.request.UserUpdationRequest;
+import com.nhatnguyen.identity_service.dto.response.UserResponse;
+import com.nhatnguyen.identity_service.entity.User;
+import com.nhatnguyen.identity_service.enums.Role;
+import com.nhatnguyen.identity_service.exception.AppException;
+import com.nhatnguyen.identity_service.exception.ErrorCode;
+import com.nhatnguyen.identity_service.mapper.UserMapper;
+import com.nhatnguyen.identity_service.repository.UserRepository;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class UserService {
+    UserRepository userRepository;
+    UserMapper userMapper;
+    PasswordEncoder passwordEncoder;
+//    @Autowired
+//    private UserRepository userRepository;
+//    @Autowired
+//    private UserMapper userMapper;
+
+//    public UserService(UserRepository userRepository, UserMapper userMapper) {
+//        this.userRepository = userRepository;
+//        this.userMapper = userMapper;
+//    }
+
+    public UserResponse createUser(UserCreationRequest request) {
+        if (userRepository.existsByUsername(request.getUsername()))
+            throw new AppException(ErrorCode.USER_EXISTED);
+
+        // use mapstruct
+        User user = userMapper.toUser(request);
+
+        // user builder
+//        User user = User.builder()
+//                .username(request.getUsername())
+//                .password(request.getPassword())
+//                .firstName(request.getFirstName())
+//                .lastName(request.getLastName())
+//                .dob(request.getDob())
+//                .build();
+
+        // normally
+//        user.setUsername(request.getUsername());
+//        user.setPassword(request.getPassword());
+//        user.setFirstName(request.getFirstName());
+//        user.setLastName(request.getLastName());
+//        user.setDob(request.getDob());
+
+        // use Bcypt to encode
+//        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        HashSet<String> roles = new HashSet<>();
+        roles.add(Role.USER.name());
+
+        user.setRoles(roles);
+
+        return userMapper.toUserResponse(userRepository.save(user));
+    }
+
+    public List<UserResponse> getUsers() {
+        return userRepository.findAll()
+                .stream()
+                .map(userMapper::toUserResponse)
+                .toList();
+    }
+
+    public UserResponse getUserById(String id) {
+        return userMapper.toUserResponse(userRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_EXISTED)));
+    }
+
+    public UserResponse updateUser(String id, UserUpdationRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_EXISTED));
+        userMapper.updateUser(user, request);
+
+//        user.setPassword(request.getPassword());
+//        user.setFirstName(request.getFirstName());
+//        user.setLastName(request.getLastName());
+//        user.setDob(request.getDob());
+
+        return userMapper.toUserResponse(userRepository.save(user));
+    }
+
+    public void deleteUser(String userId) {
+        userRepository.deleteById(userId);
+    }
+}
